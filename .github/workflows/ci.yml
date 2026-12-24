@@ -28,9 +28,9 @@ jobs:
     env:
       ALIEN_TDLIB_PREBUILT: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: vividsnow/perl5-alien-tdlib
           path: alien-tdlib
@@ -68,9 +68,9 @@ jobs:
     env:
       ALIEN_TDLIB_PREBUILT: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: vividsnow/perl5-alien-tdlib
           path: alien-tdlib
@@ -80,7 +80,8 @@ jobs:
           perl-version: '5.40'
 
       - name: perl dependencies
-        run: cpanm --quiet --notest Alien::Build Alien::Build::MM Test::Alien URI EV Cpanel::JSON::XS Test::Pod Test::Kwalitee::Extra
+        # Class::XSAccessor 1.20 breaks File::Find::Object, so kwalitee sees no files
+        run: cpanm --quiet --notest Class::XSAccessor@1.19 Alien::Build Alien::Build::MM Test::Alien URI EV Cpanel::JSON::XS Test::Pod Test::Kwalitee::Extra
 
       - name: install Alien::TDLib
         run: cd alien-tdlib && perl Makefile.PL && make && make install
@@ -109,9 +110,9 @@ jobs:
       ALIEN_TDLIB_PREBUILT: 1
       EV_TDLIB_SHUTDOWN_TIMEOUT: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: vividsnow/perl5-alien-tdlib
           path: alien-tdlib
@@ -146,9 +147,9 @@ jobs:
       ALIEN_TDLIB_PREBUILT: 1
       EV_TDLIB_SHUTDOWN_TIMEOUT: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: vividsnow/perl5-alien-tdlib
           path: alien-tdlib
@@ -188,16 +189,16 @@ jobs:
       TSAN_PERL: /opt/tsan-perl
       EV_TDLIB_SHUTDOWN_TIMEOUT: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: vividsnow/perl5-alien-tdlib
           path: alien-tdlib
 
       - name: cached instrumented perl
         id: tsanperl
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /opt/tsan-perl
           key: tsan-perl-${{ env.PERL_VERSION }}-${{ runner.os }}-v1

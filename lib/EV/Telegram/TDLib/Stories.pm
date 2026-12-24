@@ -5,7 +5,7 @@ use warnings;
 use Carp qw(croak);
 use overload ();
 
-our $VERSION = '0.05';
+our $VERSION = '0.06';
 
 =head1 NAME
 
@@ -42,7 +42,7 @@ sub update_story {
 }
 
 # The schema says a canceled post yields updateStoryDeleted instead of
-# updateStoryPostFailed. That comment is stale for 1.8.66: on_delete_story
+# updateStoryPostFailed. That comment is stale for 1.8.72: on_delete_story
 # returns early unless the id is a server one (<= 1999999999), while a
 # yet-unsent story is numbered from 2000000000 up, so this update never
 # carries a provisional id. A cancelled post takes the 406 "Canceled" path

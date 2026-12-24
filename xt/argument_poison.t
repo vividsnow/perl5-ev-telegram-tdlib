@@ -50,7 +50,7 @@ sub phase { my $now = EV::time(); push @PHASE, [ $_[0], $now - $phase_at ]; $pha
 # Not caller surface: the module drives these itself, with its own state.
 my %INTERNAL = map { $_ => 1 } qw(
     abandon answer_ask ask_key auth_credential auth_fail_cb auth_parameters
-    auth_reply_cb auth_update bootstrap cb_slot closed dispatch_raw
+    auth_reply_cb auth_update bootstrap catalogue_current cb_slot closed dispatch_raw
     downloads drain_error emit_error fail_login finish_ask guarded
     handle_update inject_raw is_registered merge_position need no_extra no_opts
     no_send_options not_a_number opts position_key posting posting_key

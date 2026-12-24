@@ -63,8 +63,8 @@ DESCRIPTION
     ids are shifted left by 20 bits, so they must never round-trip through
     an NV. The Makefile refuses to build otherwise.
 
-    The bundled TDLib is 1.8.66, pinned by Alien::TDLib at commit
-    022d60202e446ad1287b9fb68e687c8a0760788b.
+    Alien::TDLib installs the newest TDLib release unless told otherwise;
+    this release was checked against TDLib 1.8.72.
 
 CONSTRUCTOR
   new(%opt)
@@ -317,7 +317,7 @@ USERS AND BOTS
     with "The method is not available to bots", and a bot-only one called
     from a user session with "Only bots can use the method"; both arrive at
     the callback like any other error. It is set out once here, as TDLib
-    1.8.66 has it, and repeated below only where it shapes how a method is
+    1.8.72 has it, and repeated below only where it shapes how a method is
     used.
 
     These are for bots only: answer_callback_query, answer_inline_query,
@@ -473,10 +473,11 @@ METHODS
 
     A typo in a known function's arguments croaks and lists the valid names.
     An unknown function is passed straight through, so a TDLib newer than
-    the shipped catalogue keeps working; a missing argument is not an error,
-    since TDLib supplies its own defaults. This makes call() a usable way to
-    reach the roughly 600 functions this module does not wrap by hand,
-    without losing every check.
+    the shipped catalogue keeps working; so is an unknown argument when the
+    linked TDLib is newer than the catalogue, which may simply predate it. A
+    missing argument is not an error, since TDLib supplies its own defaults.
+    This makes call() a usable way to reach the roughly 700 functions this
+    module does not wrap by hand, without losing every check.
 
     "\%args" may be left out for a function that takes none, so
     "$td->call(getMe => sub { ... })" works. %opt is passed through to
@@ -1800,7 +1801,7 @@ METHODS
 
         areas => { '@type' => 'inputStoryAreas', areas => [
             { '@type'   => 'inputStoryArea',
-              position  => { '@type' => 'storyAreaPosition', ... },
+              position  => { '@type' => 'areaPosition', ... },
               type      => { '@type' => 'inputStoryAreaTypeLocation', ... } },
         ] },
         from_story => { '@type'         => 'storyFullId',
@@ -2242,7 +2243,7 @@ UPDATES
     made. Handlers must tolerate updates they do not recognize.
 
     The chat cache is maintained against a fixed table of chat-field
-    updates: twenty-one of the forty-one chat-field updates TDLib 1.8.66
+    updates: twenty-one of the forty-five chat-field updates TDLib 1.8.72
     sends, covering what a client normally reads -- including the chat's
     "positions" in each list and "chat_lists", the lists it belongs to. The
     rest -- among them updateChatUnreadReactionCount, updateChatEmojiStatus,
@@ -2253,10 +2254,9 @@ UPDATES
     call fetch_chat() to re-read one from TDLib, or watch the update
     yourself.
 
-    The table targets the pinned TDLib 1.8.66, commit
-    022d60202e446ad1287b9fb68e687c8a0760788b. A newer TDLib that renames
-    these updates would leave the cache stale; the unknown updates would
-    fall through to on_update only.
+    The table targets TDLib 1.8.72. A newer TDLib that renames these updates
+    would leave the cache stale; the unknown updates would fall through to
+    on_update only.
 
     Payload fields the schema marks nullable (last_message, draft_message,
     photo, action_bar, theme, block_list, pending_join_requests) are
@@ -2274,7 +2274,7 @@ UPDATES
 
 ESCAPE HATCH
     The convenience methods cover under half the API. send() and execute()
-    take any raw TDLib request hashref, so the roughly 600 unwrapped TDLib
+    take any raw TDLib request hashref, so the roughly 700 unwrapped TDLib
     methods remain fully usable:
 
         $td->send({ '@type' => 'getCountries' }, sub {
@@ -2631,10 +2631,9 @@ CAVEATS
         against it -- rests on the "current_output" buffer in TDLib's
         ClientJson.cpp being "TD_THREAD_LOCAL". That is an implementation
         detail, not a public guarantee: the header only promises the pointer
-        stays valid until the next call. Verified against the bundled TDLib
-        1.8.66, commit 022d60202e446ad1287b9fb68e687c8a0760788b; re-verify
-        whenever the pin moves, because a process-global buffer would make
-        concurrent execute() a use-after-free race.
+        stays valid until the next call. Verified against TDLib 1.8.72;
+        re-verify for each newer release, because a process-global buffer
+        would make concurrent execute() a use-after-free race.
 
     *   Not designed for subclassing. Hold a client in your own object
         instead: the class is assembled from mixins, keeps its state in the
@@ -2720,8 +2719,7 @@ REQUIREMENTS
 
     *   Cpanel::JSON::XS 4.00 or later.
 
-    *   Alien::TDLib, at configure and build time. It provides TDLib 1.8.66,
-        pinned at commit 022d60202e446ad1287b9fb68e687c8a0760788b; TDLib
+    *   Alien::TDLib, at configure and build time. It provides TDLib; TDLib
         itself is licensed under the Boost Software License 1.0.
 
 LIMITATIONS

@@ -25,7 +25,7 @@ use EV::Telegram::TDLib::Stars;
 use EV::Telegram::TDLib::Business;
 use EV::Telegram::TDLib::Schema;
 
-our $VERSION = '0.05';
+our $VERSION = '0.06';
 
 our @ISA = map { "EV::Telegram::TDLib::$_" }
     qw(Users Chats Messages Files Connection Bots WebApps Forum Folders Payments
@@ -71,6 +71,11 @@ sub set_log_verbosity {
 }
 
 set_log_verbosity($ENV{TDLIB_LOG_VERBOSITY});
+
+# the TDLib linked in, which can be newer than the catalogue
+our $TDLIB_VERSION = eval {
+    __PACKAGE__->execute({ '@type' => 'getOption', name => 'version' })->{value}
+} // '';
 
 sub login {
     my ($self, @args) = @_;
@@ -1298,6 +1303,18 @@ sub abandon {
     }
 }
 
+# Only a catalogue at least as new as the linked TDLib can tell a typo from an
+# argument added since it was generated.
+sub catalogue_current {
+    my @linked    = $TDLIB_VERSION =~ /(\d+)/g;
+    my @catalogue = $EV::Telegram::TDLib::Schema::TDLIB_VERSION =~ /(\d+)/g;
+    while (@linked || @catalogue) {
+        my ($l, $c) = (shift(@linked) // 0, shift(@catalogue) // 0);
+        return $c > $l ? 1 : 0 if $l != $c;
+    }
+    return 1;
+}
+
 # a validated sibling of send: an unknown function passes straight through so
 # a newer TDLib keeps working, but a typo in a known one is caught here
 # instead of coming back as an opaque server error
@@ -1318,6 +1335,7 @@ sub call {
         my %valid = map { $_ => 1 } split ' ', $known;
         for my $k (sort keys %$args) {
             next if $k eq '@type' || $valid{$k};
+            last unless catalogue_current();
             croak "unknown argument '$k' for $function; valid arguments are: "
                 . (length $known ? $known : '(none)');
         }
@@ -1492,8 +1510,8 @@ Requires a perl with 64-bit integers: Telegram ids are int64 and
 message ids are shifted left by 20 bits, so they must never round-trip
 through an NV. The Makefile refuses to build otherwise.
 
-The bundled TDLib is 1.8.66, pinned by Alien::TDLib at commit
-022d60202e446ad1287b9fb68e687c8a0760788b.
+L<Alien::TDLib> installs the newest TDLib release unless told
+otherwise; this release was checked against TDLib 1.8.72.
 
 =head1 CONSTRUCTOR
 
@@ -1779,7 +1797,7 @@ reaches the server. A user-only method called from a bot session fails
 with C<The method is not available to bots>, and a bot-only one called
 from a user session with C<Only bots can use the method>; both arrive at
 the callback like any other error. It is set out once here, as TDLib
-1.8.66 has it, and repeated below only where it shapes how a method is
+1.8.72 has it, and repeated below only where it shapes how a method is
 used.
 
 These are for bots only: answer_callback_query, answer_inline_query,
@@ -1948,9 +1966,11 @@ is filled in from C<$function>, so it is not repeated.
 
 A typo in a known function's arguments croaks and lists the valid
 names. An unknown function is passed straight through, so a TDLib newer
-than the shipped catalogue keeps working; a missing argument is not an
+than the shipped catalogue keeps working; so is an unknown argument
+when the linked TDLib is newer than the catalogue, which may simply
+predate it. A missing argument is not an
 error, since TDLib supplies its own defaults. This makes call() a
-usable way to reach the roughly 600 functions this module does not wrap
+usable way to reach the roughly 700 functions this module does not wrap
 by hand, without losing every check.
 
 C<\%args> may be left out for a function that takes none, so
@@ -3468,7 +3488,7 @@ a storyFullId:
 
     areas => { '@type' => 'inputStoryAreas', areas => [
         { '@type'   => 'inputStoryArea',
-          position  => { '@type' => 'storyAreaPosition', ... },
+          position  => { '@type' => 'areaPosition', ... },
           type      => { '@type' => 'inputStoryAreaTypeLocation', ... } },
     ] },
     from_story => { '@type'         => 'storyFullId',
@@ -3985,7 +4005,7 @@ that reaches on_update as soon as a loop runs, before any request is
 made. Handlers must tolerate updates they do not recognize.
 
 The chat cache is maintained against a fixed table of chat-field
-updates: twenty-one of the forty-one chat-field updates TDLib 1.8.66
+updates: twenty-one of the forty-five chat-field updates TDLib 1.8.72
 sends, covering what a client normally reads -- including the chat's
 C<positions> in each list and C<chat_lists>, the lists it belongs to. The rest -- among them
 updateChatUnreadReactionCount, updateChatEmojiStatus,
@@ -3997,8 +4017,7 @@ refreshes it: call
 L<fetch_chat()|/"fetch_chat($chat_id, $cb), close_chat($chat_id, $cb), user_full_info($user_id, $cb), supergroup($id, %opt, $cb), basic_group($id, %opt, $cb), supergroup_members($id, %opt, $cb), groups_in_common($user_id, %opt, $cb)">
 to re-read one from TDLib, or watch the update yourself.
 
-The table targets the pinned TDLib 1.8.66, commit
-022d60202e446ad1287b9fb68e687c8a0760788b. A newer TDLib that renames
+The table targets TDLib 1.8.72. A newer TDLib that renames
 these updates would leave the cache stale; the unknown updates would
 fall through to on_update only.
 
@@ -4019,7 +4038,7 @@ not grow anything.
 =head1 ESCAPE HATCH
 
 The convenience methods cover under half the API. send() and execute()
-take any raw TDLib request hashref, so the roughly 600 unwrapped TDLib
+take any raw TDLib request hashref, so the roughly 700 unwrapped TDLib
 methods remain fully usable:
 
     $td->send({ '@type' => 'getCountries' }, sub {
@@ -4446,9 +4465,8 @@ before anything else runs, and execute() needs no lock against it --
 rests on the C<current_output> buffer in TDLib's ClientJson.cpp being
 C<TD_THREAD_LOCAL>. That is an implementation detail, not a public
 guarantee: the header only promises the pointer stays valid until the
-next call. Verified against the bundled TDLib 1.8.66, commit
-022d60202e446ad1287b9fb68e687c8a0760788b; re-verify whenever the pin
-moves, because a process-global buffer would make concurrent execute()
+next call. Verified against TDLib 1.8.72; re-verify for each newer
+release, because a process-global buffer would make concurrent execute()
 a use-after-free race.
 
 =item *
@@ -4557,8 +4575,7 @@ L<Cpanel::JSON::XS> 4.00 or later.
 
 =item *
 
-L<Alien::TDLib>, at configure and build time. It provides TDLib
-1.8.66, pinned at commit 022d60202e446ad1287b9fb68e687c8a0760788b;
+L<Alien::TDLib>, at configure and build time. It provides TDLib;
 TDLib itself is licensed under the Boost Software License 1.0.
 
 =back

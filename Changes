@@ -1,5 +1,9 @@
 Revision history for EV-Telegram-TDLib
 
+0.06    2026-12-24
+        Update to TDLib 1.8.72
+        call() accepts arguments added by a newer TDLib
+
 0.05    2026-10-20
         Fix inclusive history paging and cancellation from download progress
         Preserve submitted requests across rate-limit retries
